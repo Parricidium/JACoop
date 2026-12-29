@@ -212,7 +212,9 @@ void CreateLaserTrap( gentity_t *laserTrap, vec3_t start, gentity_t *owner )
 
 	laserTrap->s.radius = 60;
 	VectorSet( laserTrap->s.modelScale, 1.0f, 1.0f, 1.0f );
-	gi.G2API_InitGhoul2Model( laserTrap->ghoul2, weaponData[WP_TRIP_MINE].missileMdl, G_ModelIndex( weaponData[WP_TRIP_MINE].missileMdl ),
+	// coop: a joiner builds its Ghoul2 model from the networked index
+	laserTrap->s.modelindex = G_ModelIndex( weaponData[WP_TRIP_MINE].missileMdl );
+	gi.G2API_InitGhoul2Model( laserTrap->ghoul2, weaponData[WP_TRIP_MINE].missileMdl, laserTrap->s.modelindex,
 		NULL_HANDLE, NULL_HANDLE, 0, 0);
 }
 
