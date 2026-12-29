@@ -398,6 +398,8 @@ static const char *fsComposite =
 	"uniform sampler2D rtMatGeo;\n"
 	"uniform vec3 sunView;\n"
 	"uniform float reliefOn;\n"
+	"uniform vec4 fogColor;\n"		// brouillard global : couleur, et a = 0 sans, 1 exponentiel, 2 lineaire
+	"uniform vec3 fogRange;\n"		// densite (exponentiel), debut et fin (lineaire)
 	"uniform float blurStep;\n"		// 1 : voie classique ; 2 avec le trace (cibles a l echelle, peu de rayons)
 	"%s"
 	"varying vec2 uv;\n"
@@ -410,6 +412,14 @@ static const char *fsComposite =
 	"	vec3 h = ( abs( l.z ) < abs( r.z ) ) ? -l : r;\n"
 	"	vec3 v = ( abs( d.z ) < abs( u.z ) ) ? -d : u;\n"
 	"	return normalize( cross( h, v ) );\n"
+	"}\n"
+	// La part du decor encore visible a travers le brouillard, avec la formule
+	// de la carte graphique (la distance est la profondeur dans l'axe de la vue).
+	"float fogVisibility( float d ) {\n"
+	"	if ( fogColor.a < 0.5 || d >= 1.0 ) return 1.0;\n"
+	"	float z = -viewPosAt( uv, d ).z;\n"
+	"	if ( fogColor.a > 1.5 ) return clamp( ( fogRange.z - z ) / max( fogRange.z - fogRange.y, 0.001 ), 0.0, 1.0 );\n"
+	"	return exp( -fogRange.x * fogRange.x * z * z );\n"
 	"}\n"
 	"void main() {\n"
 	"	vec4 c = texture2D( scene, uv );\n"
@@ -474,12 +484,17 @@ static const char *fsComposite =
 	"	} else if ( debugMode == 5 ) {\n"
 	"		gl_FragColor = vec4( rays, 1.0 );\n"			// les rayons seuls
 	"	} else {\n"
-	"		vec3 col = c.rgb * a * sh;\n"
+	// Le brouillard est deja dans l'image : on met son voile de cote, les
+	// effets ne touchent que le decor derriere, puis on le remet intact.
+	"		float vis = fogVisibility( texture2D( sceneDepth, uv ).r );\n"
+	"		vec3 veil = min( fogColor.rgb * ( 1.0 - vis ), c.rgb );\n"
+	"		vec3 surf = c.rgb - veil;\n"
+	"		vec3 col = surf * a * sh;\n"
 	"		if ( rtOn > 0.5 ) {\n"
 	"			vec4 L = texture2D( rtLight, uv );\n"
 	"			vec4 R = texture2D( rtRefl, uv );\n"
-	"			col += L.rgb * ( c.rgb * 0.7 + 0.15 );\n"
-	"			col = mix( col, R.rgb, R.a );\n"
+	"			col += L.rgb * ( surf * 0.7 + 0.15 * vis );\n"
+	"			col = mix( col, R.rgb * vis, R.a );\n"
 	// Le relief du decor : la normale de la texture contre la normale
 	// geometrique, face au soleil la ou il eclaire (le G brut, sans le
 	// flou), et un leger modele partout (les creux tournent le dos a la
@@ -500,7 +515,7 @@ static const char *fsComposite =
 	"				}\n"
 	"			}\n"
 	"		}\n"
-	"		gl_FragColor = vec4( col + rays, c.a );\n"
+	"		gl_FragColor = vec4( col + veil + rays, c.a );\n"
 	"	}\n"
 	"}\n";
 
@@ -1071,6 +1086,34 @@ void R_ModernFlush( void )
 	R_ModernPostProcess();
 }
 
+// Le brouillard global, pour la composition. Son mode et sa portee sont relus
+// dans l'etat GL laisse par RB_IterateStagesGeneric plutot que recalcules ; sa
+// couleur vient de la carte, car certains shaders la changent en cours de route.
+// shortcut: les brouillards locaux (fogs[1..n]) ne sont pas geres, a voir si
+// une carte montre le defaut dans l'un d'eux.
+static void R_ModernSetFog( void )
+{
+	// les lunettes de vision nocturne remplacent le brouillard de la carte
+	const int	fogNum = !tr.world ? -1 : ( tr.refdef.rdflags & RDF_doLAGoggles ) ? tr.world->numfogs : tr.world->globalFog;
+
+	if ( fogNum == -1 || r_drawfog->value != 2 )
+	{
+		p_glUniform4f( p_glGetUniformLocation( modernComposite, "fogColor" ), 0.0f, 0.0f, 0.0f, 0.0f );
+		return;
+	}
+	const float	*color = tr.world->fogs[fogNum].parms.color;
+	GLint		mode = GL_EXP2;
+	GLfloat		density = 0.0f, start = 0.0f, end = 0.0f;
+
+	qglGetIntegerv( GL_FOG_MODE, &mode );
+	qglGetFloatv( GL_FOG_DENSITY, &density );
+	qglGetFloatv( GL_FOG_START, &start );
+	qglGetFloatv( GL_FOG_END, &end );
+	p_glUniform4f( p_glGetUniformLocation( modernComposite, "fogColor" ), color[0], color[1], color[2],
+		mode == GL_LINEAR ? 2.0f : 1.0f );
+	p_glUniform3f( p_glGetUniformLocation( modernComposite, "fogRange" ), density, start, end );
+}
+
 static void R_ModernPostProcess( void )
 {
 	const int	w = backEnd.viewParms.viewportWidth;
@@ -1359,6 +1402,7 @@ static void R_ModernPostProcess( void )
 			}
 		}
 	}
+	R_ModernSetFog();
 	p_glUniform1i( p_glGetUniformLocation( modernComposite, "debugMode" ), r_modernDebug->integer );
 	R_ModernFullscreenQuad();
 
