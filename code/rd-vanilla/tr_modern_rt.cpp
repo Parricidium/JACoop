@@ -830,7 +830,9 @@ void main() {
 	vec3 dp1 = dFdx( vp ), dp2 = dFdy( vp );
 	vec2 duv1 = dFdx( uv ), duv2 = dFdy( uv );
 	vec3 N = normalize( cross( dp1, dp2 ) );
-	if ( N.z < 0.0 ) N = -N;	// vers la camera
+	// vers la camera, le long du rayon de ce pixel : contre l'axe de la vue, un
+	// sol regarde a l'horizontale a N.z = 0 et l'arrondi le retournait par bandes
+	if ( dot( N, vp ) > 0.0 ) N = -N;
 	vec3 dp2perp = cross( dp2, N ), dp1perp = cross( N, dp1 );
 	vec3 T = dp2perp * duv1.x + dp1perp * duv2.x;
 	vec3 B = dp2perp * duv1.y + dp1perp * duv2.y;
