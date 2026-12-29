@@ -572,6 +572,7 @@ void CG_CoopPrecacheCharacters( void );
 void CG_CoopFixLocalEntityState( centity_t *cent );
 void CG_CoopSound_f( void );
 void CG_CoopMissionFailed_f( void );
+void CG_CoopPickup_f( void );
 void CG_CoopFog_f( void );
 void CG_CoopMenu_f( void );
 void CG_CoopAllDown_f( void );

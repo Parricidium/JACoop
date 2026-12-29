@@ -272,6 +272,7 @@ static serverCommand_t	commands[] = {
 	{ "limb",				CG_CoopLimb_f },			// coop: a dismembered limb (host describes the cut)
 	{ "lt",					CG_LCARSText_f },
 	{ "mf",					CG_CoopMissionFailed_f },	// coop: host raised the mission-failed screen
+	{ "pickup",				CG_CoopPickup_f },			// coop: host says what we picked up during a slow motion
 	{ "print",				CG_Print_f },
 	{ "rag",				CG_CoopRag_f },				// coop: pose du ragdoll d'un corps (effecteurs)
 	{ "ragoff",				CG_CoopRagOff_f },			// coop: le corps s'est pose
