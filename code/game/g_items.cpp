@@ -888,7 +888,14 @@ extern void CG_ItemPickup( int itemNum, qboolean bHadItem );
 		// but we're SP so we'll cheat
 		G_CoopSoundPath( NULL, other->s.number, CHAN_AUTO, ent->item->pickup_sound );	// coop: the picking player may be remote
 		// show icon and name on status bar
-		CG_ItemPickup( ent->s.modelindex, bHadWeapon );
+		if ( other->s.number == 0 )
+		{
+			CG_ItemPickup( ent->s.modelindex, bHadWeapon );
+		}
+		else
+		{	// coop: the joiner's own status bar, not the host's
+			gi.SendServerCommand( other->s.number, "pickup %i %i", ent->s.modelindex, bHadWeapon );
+		}
 	}
 	else
 	{

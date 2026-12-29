@@ -375,6 +375,12 @@ static void G_CoopSyncForce( gentity_t *ent )
 		}
 		gi.Printf( "coop: %s gets the saber back from the host\n", ent->client->pers.netname );
 	}
+	// the saber's weapon data uses AMMO_FORCE: at 0 the joiner's cgame refuses to select it.
+	// The saber is never spent, so whoever owns it keeps this ammo full
+	if ( ps->stats[STAT_WEAPONS] & ( 1 << WP_SABER ) )
+	{
+		ps->ammo[AMMO_FORCE] = ammoData[AMMO_FORCE].max;
+	}
 
 	// the host may have loaded an older save: never keep more points than it has
 	int over = coopForceCheat[ent->s.number] ? 0 : -G_CoopForcePointsAvailable( ent );

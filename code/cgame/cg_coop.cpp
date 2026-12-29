@@ -2241,6 +2241,18 @@ void CG_CoopThirdPerson_f( void )
 	}
 }
 
+extern void CG_ItemPickup( int itemNum, qboolean bHadItem );	// cg_event.cpp
+
+// "pickup <item> <had it>": our own status bar (the event is only sent at normal speed, Touch_Item)
+void CG_CoopPickup_f( void )
+{
+	const int item = atoi( CG_Argv( 1 ) );
+	if ( item > 0 && item < bg_numItems )
+	{
+		CG_ItemPickup( item, (qboolean)( atoi( CG_Argv( 2 ) ) != 0 ) );
+	}
+}
+
 void CG_CoopMissionFailed_f( void )
 {
 	extern int statusTextIndex;

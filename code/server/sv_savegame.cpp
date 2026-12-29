@@ -327,16 +327,8 @@ void SV_SaveGame_f(void)
 	}
 
 
-	if (svs.clients[0].frames[svs.clients[0].netchan.outgoingSequence & PACKET_MASK].ps.stats[STAT_HEALTH] <= 0)
-	{
-#ifdef JK2_MODE
-		Com_Printf (S_COLOR_RED "\nCan't savegame while dead!\n");
-#else
-		Com_Printf (S_COLOR_RED "\n%s\n", SE_GetString("SP_INGAME_CANT_SAVE_DEAD"));
-#endif
-		return;
-	}
-
+	// coop: only the entity is asked. The snapshot history slot read here before was the
+	// oldest one: a host back from the dead was refused its checkpoint for 16 more snapshots
 	//this check catches deaths even the instant you die, like during a slo-mo death!
 	gentity_t			*svent;
 	svent = SV_GentityNum(0);
@@ -1152,7 +1144,7 @@ qboolean SG_GameAllowedToSaveHere(qboolean inCamera)
 			return qfalse;	//		Com_Printf (S_COLOR_RED "Cannot save on holodeck or brig.\n");
 		}
 
-		if (svs.clients[0].frames[svs.clients[0].netchan.outgoingSequence & PACKET_MASK].ps.stats[STAT_HEALTH] <= 0)
+		if (SV_GentityNum(0)->client->stats[STAT_HEALTH] <= 0)
 		{
 			return qfalse;	//		Com_Printf (S_COLOR_RED "\nCan't savegame while dead!\n");
 		}
