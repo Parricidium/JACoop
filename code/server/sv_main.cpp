@@ -233,7 +233,9 @@ void SVC_Status( netadr_t from ) {
 			} else {
 				score = 0;
 			}
-			Com_sprintf( player, sizeof( player ), "%i %i \"%s\"\n", score, cl->name );
+			// coop: score, ping, name. The ping is not tracked here; leaving it out
+			// made %s read a garbage pointer, and any getstatus packet crashed the host
+			Com_sprintf( player, sizeof( player ), "%i %i \"%s\"\n", score, 0, cl->name );
 			playerLength = strlen(player);
 			if (statusLength + playerLength >= (int)sizeof(status) ) {
 				break;		// can't hold any more

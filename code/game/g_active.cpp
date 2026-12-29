@@ -2195,9 +2195,10 @@ qboolean G_CheckRollSafety( gentity_t *self, int anim, float testDist )
 	return qtrue;
 }
 
+// coop: cg.overrides is the host's camera; a joiner's moves must not touch it
 void G_CamPullBackForLegsAnim( gentity_t *ent, qboolean useTorso = qfalse )
 {
-	if ( (ent->s.number < MAX_CLIENTS||G_ControlledByPlayer(ent)) )
+	if ( (ent->s.number == 0||G_ControlledByPlayer(ent)) )
 	{
 		float animLength = PM_AnimLength( ent->client->clientInfo.animFileIndex, (useTorso?(animNumber_t)ent->client->ps.torsoAnim:(animNumber_t)ent->client->ps.legsAnim) );
 		float elapsedTime = (float)(animLength-(useTorso?ent->client->ps.torsoAnimTimer:ent->client->ps.legsAnimTimer));
@@ -2217,7 +2218,7 @@ void G_CamPullBackForLegsAnim( gentity_t *ent, qboolean useTorso = qfalse )
 
 void G_CamCircleForLegsAnim( gentity_t *ent )
 {
-	if ( (ent->s.number < MAX_CLIENTS||G_ControlledByPlayer(ent)) )
+	if ( (ent->s.number == 0||G_ControlledByPlayer(ent)) )
 	{
 		float animLength = PM_AnimLength( ent->client->clientInfo.animFileIndex, (animNumber_t)ent->client->ps.legsAnim );
 		float elapsedTime = (float)(animLength-ent->client->ps.legsAnimTimer);
@@ -2836,9 +2837,9 @@ qboolean G_CheckClampUcmd( gentity_t *ent, usercmd_t *ucmd )
 		|| ent->client->ps.torsoAnim==BOTH_FORCE_DRAIN_GRAB_END
 		|| ent->client->ps.legsAnim==BOTH_FORCE_DRAIN_GRABBED )
 	{//can't turn or move
-		if ( ent->s.number < MAX_CLIENTS
+		if ( ent->s.number == 0
 			|| G_ControlledByPlayer(ent) )
-		{//player
+		{//player (coop: cg.overrides is the host's camera)
 			float forceDrainAngle = 90.0f;
 			if ( ent->client->ps.torsoAnim == BOTH_FORCE_DRAIN_GRAB_START )
 			{//starting drain
@@ -3792,7 +3793,7 @@ qboolean G_CheckClampUcmd( gentity_t *ent, usercmd_t *ucmd )
 			VectorClear( ent->client->ps.moveDir );
 			ent->client->ps.forceJumpCharge = 0;
 		}
-		if ( G_CoopIsPlayer( ent ) )
+		if ( ent->s.number == 0 )	// coop: cg.overrides is the host's camera
 		{
 			float animLength = PM_AnimLength( ent->client->clientInfo.animFileIndex, (animNumber_t)ent->client->ps.torsoAnim );
 			float elapsedTime = (float)(animLength-ent->client->ps.torsoAnimTimer);
@@ -5264,7 +5265,10 @@ extern cvar_t	*g_skippingcin;
 	}
 
 	//NEED to do this every frame, since these overrides do not go into the save/load data
-	if ( ent->client && ent->s.m_iVehicleNum != 0 && G_CoopIsPlayer( ent ) && !MatrixMode)
+	// coop: they are the HOST's camera. With G_CoopIsPlayer here, a joiner riding a
+	// vehicle wrote them each frame and the host's own frame cleared half of them:
+	// the host's view shook for as long as the joiner was riding.
+	if ( ent->client && ent->s.m_iVehicleNum != 0 && ent->s.number == 0 && !MatrixMode)
 	{//FIXME: extern and read from g_vehicleInfo?
 		Vehicle_t *pPlayerVeh = ent->owner->m_pVehicle;
 		if ( pPlayerVeh && pPlayerVeh->m_pVehicleInfo->cameraOverride )
@@ -5321,7 +5325,7 @@ extern cvar_t	*g_skippingcin;
 			}
 		}
 	}
-	else if ( client->ps.eFlags&EF_IN_ATST )
+	else if ( ent->s.number == 0 && (client->ps.eFlags&EF_IN_ATST) )
 	{
 		cg.overrides.active |= (CG_OVERRIDE_3RD_PERSON_RNG|CG_OVERRIDE_3RD_PERSON_POF|CG_OVERRIDE_3RD_PERSON_VOF);
 		cg.overrides.thirdPersonRange = 240;

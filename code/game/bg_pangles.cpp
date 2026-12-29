@@ -611,7 +611,7 @@ qboolean PM_AdjustAnglesForSpinningFlip( gentity_t *ent, usercmd_t *ucmd, qboole
 	{
 		if ( !anglesOnly )
 		{
-			if ( (ent->s.number<MAX_CLIENTS||G_ControlledByPlayer(ent)) )
+			if ( (ent->s.number==0||G_ControlledByPlayer(ent)) )	// coop: cg.overrides is the host's camera
 			{
 				cg.overrides.active &= ~CG_OVERRIDE_3RD_PERSON_VOF;
 				cg.overrides.thirdPersonVertOffset = 0;
@@ -655,8 +655,8 @@ qboolean PM_AdjustAnglesForSpinningFlip( gentity_t *ent, usercmd_t *ucmd, qboole
 			}
 		}
 	}
-	//do a dip in the view
-	if ( (ent->s.number<MAX_CLIENTS||G_ControlledByPlayer(ent)) )
+	//do a dip in the view (coop: the host's)
+	if ( (ent->s.number==0||G_ControlledByPlayer(ent)) )
 	{
 		float viewDip = 0;
 		if ( elapsedTime < animLength/2.0f )

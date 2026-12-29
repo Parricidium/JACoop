@@ -460,7 +460,9 @@ void WP_SaberAddG2SaberModels( gentity_t *ent, int specificSaberNum )
 		}
 		G_CreateG2AttachedWeaponModel( ent, ent->client->ps.saber[saberNum].model, handBolt, saberNum );
 
-		if ( ent->client->ps.saber[saberNum].skin != NULL )
+		// coop: a hilt whose model is missing here (a joiner's mod) is not attached:
+		// weaponModel stays -1, and the skin was written in front of the ghoul2 array
+		if ( ent->weaponModel[saberNum] > 0 && ent->client->ps.saber[saberNum].skin != NULL )
 		{//if this saber has a customSkin, use it
 			// lets see if it's out there
 			int saberSkin = gi.RE_RegisterSkin( ent->client->ps.saber[saberNum].skin );
