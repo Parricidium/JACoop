@@ -729,6 +729,9 @@ void main() {
 				if ( i == 1 && ( lit < 0.5 || lit > 1.5 ) ) break;
 			}
 			shade = lit / float( done );
+			// un modele n'a que ses facettes : l'ombre y vient peu a peu avec l'angle
+			// du soleil, sinon elle s'arrete net entre deux facettes voisines
+			if ( !hasMat ) shade = mix( 1.0, shade, smoothstep( 0.02, 0.5, ndl ) );
 		}
 	}
 
@@ -1468,7 +1471,7 @@ void R_ModernRTAfterSurface( void )
 		return;
 	}
 
-	if ( r_modernRTDynamic->integer && !isWorld
+	if ( r_modernRTDynamic->integer && !isWorld && RT_ShaderCasts( sh )
 		&& (int)rtDyn.size() + tess.numIndexes / 3 <= RT_MAX_DYN_TRIS )
 	{
 		if ( !( e->renderfx & ( RF_DEPTHHACK | RF_NOSHADOW ) ) )
